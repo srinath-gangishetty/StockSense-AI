@@ -1,4 +1,21 @@
-# Python
+# Python virtual environments
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+
+# macOS
+.DS_Store# Python
 __pycache__/
 *.py[cod]
 *.pyo
