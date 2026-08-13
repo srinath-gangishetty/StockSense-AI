@@ -2,36 +2,38 @@
 __pycache__/
 *.py[cod]
 *.pyo
-
-# Virtual environment
-venv/
 .venv/
+venv/
 env/
 
 # Environment variables
 .env
 .env.*
 
-# macOS
-.DS_Store
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+
+# Build files
+dist/
+build/
+.next/
 
 # IDE
 .vscode/
 .idea/
 
-# Node
-node_modules/
-dist/
-build/
+# macOS
+.DS_Store
 
-# ML
-*.h5
-*.keras
-*.pkl
-*.joblib
-
-# Temporary files
+# Logs
 *.log
 
-# Data
-data/processed/*
+# Large/generated data
+*.tmp
+*.cache
+
+# Secrets
+*.pem
+*.key
