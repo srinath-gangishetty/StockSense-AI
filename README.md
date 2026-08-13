@@ -1,85 +1,36 @@
 # StockSense AI
 
-## AI-Powered Demand Forecasting & Inventory Copilot
+AI-powered smart inventory management system developed for the DEMUX Hackathon.
 
-StockSense AI is an AI-powered demand forecasting and inventory
-decision-support platform designed for small retail businesses.
+## 🚀 Features
 
-It uses historical sales data and an LSTM-based forecasting model
-to predict future product demand and convert those predictions
-into actionable inventory recommendations.
+- AI-based inventory analysis
+- Stock monitoring
+- Demand prediction
+- Low-stock alerts
+# StockSense AI
 
-## Problem
+AI-powered smart inventory management system developed for the DEMUX Hackathon.
 
-Small retailers often depend on intuition, historical experience,
-or simple averages when deciding how much inventory to purchase.
+## 🚀 Features
 
-This can lead to:
+- AI-based inventory analysis
+- Stock monitoring
+- Demand prediction
+- Low-stock alerts
+- IoT integration
+- Interactive dashboard
 
-- Overstocking
-- Understocking
-- Stock-outs
-- Missed sales
-- Excess inventory
-- Time-consuming manual planning
-
-## Solution
-
-StockSense AI follows this workflow:
-
-Sales Data
-    ↓
-Data Processing
-    ↓
-LSTM Demand Forecast
-    ↓
-Inventory Analysis
-    ↓
-Stock Risk Detection
-    ↓
-Reorder Recommendation
-    ↓
-Dashboard
-    ↓
-IoT Alert
-
-## Core Features
-
-- Sales CSV upload
-- Historical sales analysis
-- LSTM demand forecasting
-- Next-week demand prediction
-- Inventory monitoring
-- Stock risk detection
-- Reorder recommendations
-- Business dashboard
-- IoT inventory alerts
-
-## Technology Stack
-
-- Python
-- TensorFlow / Keras
-- LSTM
-- Pandas
-- NumPy
-- FastAPI
-- React
-- SQLite
-- Raspberry Pi
-
-## Project Structure
+## 🏗️ Project Structure
 
 ```text
 StockSense-AI/
-│
 ├── backend/
 ├── frontend/
-├── ml/
-├── data/
+├── model/
 ├── iot/
+├── data/
 ├── docs/
-├── screenshots/
-│
-├── README.md
 ├── requirements.txt
+├── README.md
 └── .gitignore
