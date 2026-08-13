@@ -1,36 +1,68 @@
-# StockSense AI
+# 🚀 StockSense AI
 
-AI-powered smart inventory management system developed for the DEMUX Hackathon.
+### AI-Powered Smart Inventory Management System
 
-## 🚀 Features
+StockSense AI is an intelligent inventory management platform designed to help businesses monitor stock levels, predict future demand, reduce inventory waste, and make data-driven decisions.
 
-- AI-based inventory analysis
-- Stock monitoring
-- Demand prediction
-- Low-stock alerts
-# StockSense AI
+Built for the **DEMUX Hackathon 2026**.
 
-AI-powered smart inventory management system developed for the DEMUX Hackathon.
+---
 
-## 🚀 Features
+## 🎯 Problem Statement
 
-- AI-based inventory analysis
-- Stock monitoring
-- Demand prediction
-- Low-stock alerts
-- IoT integration
-- Interactive dashboard
+Traditional inventory management systems often rely on manual tracking and simple rules.
 
-## 🏗️ Project Structure
+This can lead to:
+
+- Overstocking
+- Stock shortages
+- Product wastage
+- Poor demand forecasting
+- Delayed decision-making
+
+StockSense AI addresses these problems using **Artificial Intelligence, Machine Learning, IoT, and real-time analytics**.
+
+---
+
+## 💡 Our Solution
+
+StockSense AI combines inventory data, AI-based demand prediction, and IoT monitoring into a single platform.
+
+The system can:
+
+- 📦 Monitor inventory
+- 📊 Analyze stock trends
+- 🤖 Predict future demand
+- ⚠️ Detect low-stock conditions
+- 🔔 Generate inventory alerts
+- 📈 Provide analytics through a dashboard
+- 🌐 Integrate IoT data
+
+---
+
+## 🏗️ System Architecture
 
 ```text
-StockSense-AI/
-├── backend/
-├── frontend/
-├── model/
-├── iot/
-├── data/
-├── docs/
-├── requirements.txt
-├── README.md
-└── .gitignore
+                    ┌───────────────────┐
+                    │    IoT Sensors    │
+                    └─────────┬─────────┘
+                              │
+                              ▼
+                    ┌───────────────────┐
+                    │   Backend API     │
+                    │     FastAPI       │
+                    └─────────┬─────────┘
+                              │
+                ┌─────────────┴─────────────┐
+                ▼                           ▼
+       ┌─────────────────┐        ┌─────────────────┐
+       │   ML / AI Model │        │ Inventory Data  │
+       │ Demand Forecast │        │   & Database    │
+       └────────┬────────┘        └────────┬────────┘
+                │                           │
+                └─────────────┬─────────────┘
+                              ▼
+                    ┌───────────────────┐
+                    │    Frontend       │
+                    │    Dashboard      │
+                    └───────────────────┘
