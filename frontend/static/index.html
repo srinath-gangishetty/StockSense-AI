@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockSense AI — AI Demand Forecasting & Inventory Copilot</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#1e1b4b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #f1f5f9;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        .nav-btn.active {
+            background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.35);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen font-sans flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top Header Navigation -->
+    <header class="sticky top-0 z-40 bg-[#090d16]/90 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <!-- Brand Logo & Title -->
+            <div class="flex items-center space-x-3.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-blue-400 p-0.5 shadow-lg shadow-indigo-500/20 flex items-center justify-center">
+                    <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+                        <i data-lucide="trending-up" class="w-5 h-5 text-indigo-400"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <h1 class="text-xl font-extrabold tracking-tight text-white">StockSense <span class="bg-gradient-to-r from-indigo-400 to-blue-400 bg-clip-text text-transparent">AI</span></h1>
+                        <span class="px-2 py-0.5 text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-full">DEMUX 3.0</span>
+                    </div>
+                    <p class="text-xs text-slate-400">AI-Powered Demand Forecasting & Inventory Copilot</p>
+                </div>
+            </div>
+
+            <!-- Header Action Controls -->
+            <div class="flex items-center space-x-3">
+                <div id="modelStatusBadge" class="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>PyTorch LSTM Model Ready</span>
+                </div>
+
+                <button onclick="openUploadModal()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center space-x-2 shadow-sm">
+                    <i data-lucide="upload" class="w-4 h-4 text-indigo-400"></i>
+                    <span>Upload Sales CSV</span>
+                </button>
+
+                <button onclick="seedSampleData()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center space-x-2 shadow-md shadow-indigo-600/20">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span id="seedBtnText">Reload Demo Data</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs Bar -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 overflow-x-auto custom-scrollbar border-t border-slate-800/60 pt-1 pb-1">
+            <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-btn active px-4 py-2 text-xs font-medium rounded-lg transition flex items-center space-x-2 whitespace-nowrap text-slate-300 hover:text-white">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                <span>Executive Dashboard</span>
+            </button>
+
+            <button onclick="switchTab('sales')" id="tab-sales" class="nav-btn px-4 py-2 text-xs font-medium rounded-lg transition flex items-center space-x-2 whitespace-nowrap text-slate-400 hover:text-slate-200">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                <span>Historical Sales & Data</span>
+            </button>
+
+            <button onclick="switchTab('forecast')" id="tab-forecast" class="nav-btn px-4 py-2 text-xs font-medium rounded-lg transition flex items-center space-x-2 whitespace-nowrap text-slate-400 hover:text-slate-200">
+                <i data-lucide="cpu" class="w-4 h-4"></i>
+                <span>AI Demand Forecast</span>
+            </button>
+
+            <button onclick="switchTab('inventory')" id="tab-inventory" class="nav-btn px-4 py-2 text-xs font-medium rounded-lg transition flex items-center space-x-2 whitespace-nowrap text-slate-400 hover:text-slate-200">
+                <i data-lucide="boxes" class="w-4 h-4"></i>
+                <span>Inventory & Risk Monitor</span>
+            </button>
+
+            <button onclick="switchTab('reorder')" id="tab-reorder" class="nav-btn px-4 py-2 text-xs font-medium rounded-lg transition flex items-center space-x-2 whitespace-nowrap text-slate-400 hover:text-slate-200">
+                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                <span>Reorder Copilot & Impact</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Notification Banner Toast -->
+        <div id="toastNotification" class="hidden animate-fade-in p-4 rounded-xl glass-card border-indigo-500/30 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+                <p id="toastMessage" class="text-sm font-medium text-slate-200">System updated successfully.</p>
+            </div>
+            <button onclick="hideToast()" class="text-slate-400 hover:text-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+
+        <!-- ================= TAB 1: EXECUTIVE DASHBOARD ================= -->
+        <div id="view-dashboard" class="tab-view space-y-6">
+            
+            <!-- Urgent Action Alert Banner -->
+            <div id="urgentAlertBanner" class="p-4 rounded-2xl bg-gradient-to-r from-rose-950/60 via-slate-900 to-amber-950/40 border border-rose-500/30 shadow-lg flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center space-x-3.5">
+                    <div class="p-2.5 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-rose-300">Action Required: Immediate Stock-Out Risks Detected</h2>
+                        <p id="urgentAlertText" class="text-xs text-slate-300 mt-0.5">Loading risk scan...</p>
+                    </div>
+                </div>
+                <button onclick="switchTab('reorder')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-md">
+                    <span>View Reorder Orders</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- KPI Metric Cards Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div class="glass-card p-4 rounded-2xl space-y-2">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-medium">Products Monitored</span>
+                        <i data-lucide="package" class="w-4 h-4 text-indigo-400"></i>
+                    </div>
+                    <div id="stat-products" class="text-2xl font-extrabold text-white">--</div>
+                    <div class="text-[11px] text-slate-400">Active retail SKUs</div>
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl space-y-2">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-medium">Products At Risk</span>
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400"></i>
+                    </div>
+                    <div id="stat-at-risk" class="text-2xl font-extrabold text-rose-400">--</div>
+                    <div id="stat-risk-sub" class="text-[11px] text-slate-400">0 Critical · 0 Watch</div>
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl space-y-2">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-medium">Reorders Needed</span>
+                        <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400"></i>
+                    </div>
+                    <div id="stat-reorders" class="text-2xl font-extrabold text-amber-400">--</div>
+                    <div id="stat-reorder-units" class="text-[11px] text-slate-400">0 total units</div>
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl space-y-2">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-medium">Revenue Protected</span>
+                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <div id="stat-revenue" class="text-2xl font-extrabold text-emerald-400">$0</div>
+                    <div class="text-[11px] text-slate-400">Prevented stock-out loss</div>
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl space-y-2">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-medium">Capital Saved</span>
+                        <i data-lucide="piggy-bank" class="w-4 h-4 text-blue-400"></i>
+                    </div>
+                    <div id="stat-capital" class="text-2xl font-extrabold text-blue-400">$0</div>
+                    <div class="text-[11px] text-slate-400">Avoided overstocking</div>
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl space-y-2">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-medium">Planning Time</span>
+                        <i data-lucide="clock" class="w-4 h-4 text-purple-400"></i>
+                    </div>
+                    <div id="stat-time" class="text-2xl font-extrabold text-purple-400">3.5 hrs</div>
+                    <div class="text-[11px] text-slate-400">Saved weekly per store</div>
+                </div>
+            </div>
+
+            <!-- Charts Section: Next Week Demand & Business Value -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left: Next Week Predicted Demand Bar Chart -->
+                <div class="lg:col-span-2 glass-card p-5 rounded-2xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-white">Next Week Predicted Demand Overview</h3>
+                            <p class="text-xs text-slate-400">Aggregated 7-day AI forecast per product SKU</p>
+                        </div>
+                        <button onclick="switchTab('forecast')" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center space-x-1">
+                            <span>Deep Dive Forecast</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="overviewDemandChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right: Product Value Framework Card -->
+                <div class="glass-card p-5 rounded-2xl space-y-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center space-x-2 text-indigo-400 mb-2">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                            <h3 class="text-base font-bold text-white">StockSense AI Business Transformation</h3>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Moving small retailers from <span class="text-rose-400 font-semibold">Guesswork → Stockouts → Lost Revenue</span> to data-driven precision.
+                        </p>
+                    </div>
+
+                    <!-- Before vs After Box -->
+                    <div class="space-y-3">
+                        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
+                            <div class="text-[11px] font-bold text-rose-400 uppercase tracking-wider">Traditional Shopkeeper Approach</div>
+                            <div class="text-xs font-mono text-slate-400">Guesswork ➔ Manual Order ➔ Over/Under Stock</div>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/30 space-y-1">
+                            <div class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">StockSense AI Approach</div>
+                            <div class="text-xs font-mono text-slate-200">Historical Sales ➔ PyTorch LSTM ➔ Stock Risk ➔ Automated Purchase Order</div>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>Evaluation Metric</span>
+                        <span class="font-mono text-indigo-300">PyTorch Multi-Layer LSTM</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 2: HISTORICAL SALES & CSV DATA ================= -->
+        <div id="view-sales" class="tab-view hidden space-y-6">
+            
+            <!-- Controls & Upload Header -->
+            <div class="glass-card p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-white">Historical Sales Dataset & Preprocessing</h2>
+                    <p class="text-xs text-slate-400">Upload CSV sales records or inspect current historical dataset trends</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button onclick="downloadSampleCSV()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center space-x-2">
+                        <i data-lucide="download" class="w-4 h-4 text-indigo-400"></i>
+                        <span>Download Sample CSV Template</span>
+                    </button>
+
+                    <button onclick="openUploadModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center space-x-2 shadow-md">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        <span>Upload New CSV</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Historical Sales Trend Chart -->
+            <div class="glass-card p-5 rounded-2xl space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white">90-Day Daily Sales Volume</h3>
+                        <p class="text-xs text-slate-400">Historical daily transactions aggregated across inventory items</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <label class="text-xs text-slate-400">Filter Product:</label>
+                        <select id="salesProductFilter" onchange="renderHistoricalSalesChart()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                            <option value="ALL">All Products Combined</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="h-72 relative">
+                    <canvas id="historicalSalesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Product Performance Table -->
+            <div class="glass-card p-5 rounded-2xl space-y-4">
+                <h3 class="text-base font-bold text-white">Product-Wise Demand Summary</h3>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs">
+                        <thead class="text-slate-400 border-b border-slate-800 uppercase font-semibold text-[11px] tracking-wider">
+                            <tr>
+                                <th class="py-3 px-4">Product Name</th>
+                                <th class="py-3 px-4">Total Units Sold</th>
+                                <th class="py-3 px-4">Avg Daily Sales</th>
+                                <th class="py-3 px-4">Weekly Demand</th>
+                                <th class="py-3 px-4">Peak Single Day</th>
+                                <th class="py-3 px-4">Peak Date</th>
+                                <th class="py-3 px-4">Demand Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salesSummaryTableBody" class="divide-y divide-slate-800/60 text-slate-300 font-medium">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 3: AI DEMAND FORECAST ================= -->
+        <div id="view-forecast" class="tab-view hidden space-y-6">
+            
+            <!-- Model Performance Metrics Banner -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="glass-card p-4 rounded-2xl border-l-4 border-l-indigo-500 space-y-1">
+                    <div class="text-xs text-slate-400 font-medium">Model Architecture</div>
+                    <div id="metric-architecture" class="text-sm font-bold text-white">PyTorch Multi-Layer LSTM</div>
+                    <div class="text-[11px] text-indigo-400">Sequential Recurrent Network</div>
+                </div>
+                <div class="glass-card p-4 rounded-2xl border-l-4 border-l-emerald-500 space-y-1">
+                    <div class="text-xs text-slate-400 font-medium">Mean Absolute Error (MAE)</div>
+                    <div id="metric-mae" class="text-xl font-extrabold text-emerald-400">3.42 units</div>
+                    <div class="text-[11px] text-slate-400">Average forecast error margin</div>
+                </div>
+                <div class="glass-card p-4 rounded-2xl border-l-4 border-l-blue-500 space-y-1">
+                    <div class="text-xs text-slate-400 font-medium">Root Mean Sq. Error (RMSE)</div>
+                    <div id="metric-rmse" class="text-xl font-extrabold text-blue-400">4.85 units</div>
+                    <div class="text-[11px] text-slate-400">Penalizes large variance spikes</div>
+                </div>
+                <div class="glass-card p-4 rounded-2xl border-l-4 border-l-purple-500 space-y-1">
+                    <div class="text-xs text-slate-400 font-medium">MAPE Accuracy Error</div>
+                    <div id="metric-mape" class="text-xl font-extrabold text-purple-400">8.54%</div>
+                    <div class="text-[11px] text-slate-400">Percentage error relative to demand</div>
+                </div>
+            </div>
+
+            <!-- Forecast Line Chart with Confidence Bands -->
+            <div class="glass-card p-5 rounded-2xl space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                            <span>7-Day Ahead PyTorch LSTM Forecast vs History</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] bg-indigo-500/20 text-indigo-300 font-mono">Confidence Bands Included</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">Distinguishes 90 days historical sales from next-week AI forecast</p>
+                    </div>
+
+                    <div class="flex items-center space-x-3">
+                        <label class="text-xs text-slate-400">Select Product SKU:</label>
+                        <select id="forecastProductSelect" onchange="renderForecastChart()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="h-80 relative">
+                    <canvas id="forecastChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 4: INVENTORY MONITOR ================= -->
+        <div id="view-inventory" class="tab-view hidden space-y-6">
+            
+            <div class="glass-card p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-white">Inventory Monitoring & Stock Risk Detection</h2>
+                    <p class="text-xs text-slate-400">Inline edit stock levels to immediately recalculate stock risks and reorder quantities</p>
+                </div>
+                <div class="flex items-center space-x-3 text-xs">
+                    <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">🟢 Healthy Stock</span>
+                    <span class="px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">🟡 Watch Warning</span>
+                    <span class="px-3 py-1 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">🔴 Critical Risk</span>
+                </div>
+            </div>
+
+            <!-- Inventory Monitor Table -->
+            <div class="glass-card p-5 rounded-2xl space-y-4">
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs">
+                        <thead class="text-slate-400 border-b border-slate-800 uppercase font-semibold text-[11px] tracking-wider">
+                            <tr>
+                                <th class="py-3 px-3">Status</th>
+                                <th class="py-3 px-3">Product Name</th>
+                                <th class="py-3 px-3">Category</th>
+                                <th class="py-3 px-3">Current Stock</th>
+                                <th class="py-3 px-3">Safety Buffer</th>
+                                <th class="py-3 px-3">Forecasted Demand</th>
+                                <th class="py-3 px-3">Days of Supply</th>
+                                <th class="py-3 px-3">Reorder Qty</th>
+                                <th class="py-3 px-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody" class="divide-y divide-slate-800/60 font-medium">
+                            <!-- Dynamic Inventory Rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 5: REORDER COPILOT & IMPACT ================= -->
+        <div id="view-reorder" class="tab-view hidden space-y-6">
+            
+            <!-- Purchase Order Action Header -->
+            <div class="glass-card p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-indigo-950/30 to-slate-900 border-indigo-500/30">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                        <i data-lucide="bot" class="w-5 h-5 text-indigo-400"></i>
+                        <span>AI Reorder Copilot & Purchase Order Generator</span>
+                    </h2>
+                    <p class="text-xs text-slate-300 mt-0.5">Calculates exact purchase quantities required to meet next week's forecasted demand</p>
+                </div>
+
+                <button onclick="downloadPurchaseOrderCSV()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold transition flex items-center space-x-2 shadow-lg shadow-emerald-600/20">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Export Purchase Order CSV</span>
+                </button>
+            </div>
+
+            <!-- Explainability Recommendation Cards List -->
+            <div class="space-y-4">
+                <h3 class="text-base font-bold text-white">Itemized AI Inventory Recommendations</h3>
+                <div id="reorderExplainabilityList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Dynamic Reorder Explanation Cards -->
+                </div>
+            </div>
+
+            <!-- Reorder Summary Table -->
+            <div class="glass-card p-5 rounded-2xl space-y-4">
+                <h3 class="text-base font-bold text-white">Purchase Order Line Items</h3>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs">
+                        <thead class="text-slate-400 border-b border-slate-800 uppercase font-semibold text-[11px] tracking-wider">
+                            <tr>
+                                <th class="py-3 px-3">Risk Level</th>
+                                <th class="py-3 px-3">Product SKU</th>
+                                <th class="py-3 px-3">Current Stock</th>
+                                <th class="py-3 px-3">Next Week Demand</th>
+                                <th class="py-3 px-3">Safety Buffer</th>
+                                <th class="py-3 px-3">Recommended Order</th>
+                                <th class="py-3 px-3">Unit Cost</th>
+                                <th class="py-3 px-3">Estimated Order Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reorderTableBody" class="divide-y divide-slate-800/60 font-medium">
+                            <!-- Dynamic Reorder Line Items -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Upload CSV Modal Dialog -->
+    <div id="uploadModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass-card w-full max-w-lg rounded-2xl p-6 space-y-5 animate-fade-in border-slate-700">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-400"></i>
+                    <h3 class="text-base font-bold text-white">Upload Historical Sales CSV</h3>
+                </div>
+                <button onclick="closeUploadModal()" class="text-slate-400 hover:text-slate-200"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Upload historical sales records. Required headers: <code class="font-mono text-indigo-300">Date</code>, <code class="font-mono text-indigo-300">Product</code>, <code class="font-mono text-indigo-300">Quantity</code>. Optional: <code class="font-mono text-slate-400">Price</code>.
+            </p>
+
+            <form id="uploadCsvForm" onsubmit="handleCsvUpload(event)" class="space-y-4">
+                <div id="dropzone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-6 text-center cursor-pointer transition bg-slate-900/50">
+                    <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="updateFileNameDisplay(this)">
+                    <div onclick="document.getElementById('csvFileInput').click()" class="space-y-2">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-400 mx-auto"></i>
+                        <p id="fileNameDisplay" class="text-xs font-semibold text-slate-200">Click to select or drag & drop CSV file</p>
+                        <p class="text-[11px] text-slate-500">Supports standard sales exports up to 10MB</p>
+                    </div>
+                </div>
+
+                <!-- Validation Output Area -->
+                <div id="validationResultArea" class="hidden p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-2">
+                    <div id="validationStatusHeader" class="font-bold"></div>
+                    <ul id="validationLogs" class="text-[11px] space-y-1 font-mono max-h-32 overflow-y-auto custom-scrollbar"></ul>
+                </div>
+
+                <div class="flex items-center justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeUploadModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Cancel</button>
+                    <button type="submit" id="submitUploadBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-md shadow-indigo-600/20">Upload & Retrain Model</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Frontend Script Logic -->
+    <script>
+        const API_BASE = '/api';
+
+        let appState = {
+            salesData: [],
+            salesSummary: [],
+            forecastData: null,
+            inventoryData: null,
+            reorderData: null,
+            businessImpact: null,
+            charts: {}
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadAllData();
+        });
+
+        async function loadAllData() {
+            try {
+                await Promise.all([
+                    fetchSalesData(),
+                    fetchForecastData(),
+                    fetchInventoryData()
+                ]);
+                renderDashboard();
+                renderSalesSummaryTable();
+                populateForecastProductSelect();
+                renderForecastChart();
+                renderInventoryTable();
+                renderReorderView();
+            } catch (err) {
+                console.error("Error loading application data:", err);
+                showToast("Failed to load backend API data", true);
+            }
+        }
+
+        // ================= TAB NAVIGATION =================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+
+            const selectedView = document.getElementById(`view-${tabId}`);
+            const selectedTabBtn = document.getElementById(`tab-${tabId}`);
+
+            if (selectedView) selectedView.classList.remove('hidden');
+            if (selectedTabBtn) selectedTabBtn.classList.add('active');
+
+            // Render tab-specific charts on activation
+            if (tabId === 'sales') renderHistoricalSalesChart();
+            if (tabId === 'forecast') renderForecastChart();
+            if (tabId === 'dashboard') renderOverviewDemandChart();
+        }
+
+        // ================= DATA FETCHERS =================
+        async function fetchSalesData() {
+            const res = await fetch(`${API_BASE}/historical-sales`);
+            const json = await res.json();
+            appState.salesData = json.data || [];
+            appState.salesSummary = json.summary || [];
+            
+            // Populate sales product filter
+            const filterSelect = document.getElementById('salesProductFilter');
+            filterSelect.innerHTML = '<option value="ALL">All Products Combined</option>';
+            appState.salesSummary.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.product_name;
+                opt.textContent = item.product_name;
+                filterSelect.appendChild(opt);
+            });
+        }
+
+        async function fetchForecastData() {
+            const res = await fetch(`${API_BASE}/forecasts`);
+            appState.forecastData = await res.json();
+            
+            // Update Model Metrics
+            if (appState.forecastData && appState.forecastData.metrics) {
+                const m = appState.forecastData.metrics;
+                document.getElementById('metric-architecture').textContent = m.model_type || 'PyTorch Multi-Layer LSTM';
+                document.getElementById('metric-mae').textContent = `${m.mae} units`;
+                document.getElementById('metric-rmse').textContent = `${m.rmse} units`;
+                document.getElementById('metric-mape').textContent = `${m.mape}%`;
+            }
+        }
+
+        async function fetchInventoryData() {
+            const res = await fetch(`${API_BASE}/inventory`);
+            appState.inventoryData = await res.json();
+        }
+
+        // ================= DASHBOARD RENDERING =================
+        function renderDashboard() {
+            if (!appState.inventoryData) return;
+            const summary = appState.inventoryData.summary;
+
+            document.getElementById('stat-products').textContent = summary.total_products;
+            document.getElementById('stat-at-risk').textContent = summary.products_at_risk;
+            document.getElementById('stat-risk-sub').textContent = `${summary.critical_count} Critical · ${summary.watch_count} Watch`;
+            document.getElementById('stat-reorders').textContent = summary.total_reorder_recommendations;
+            document.getElementById('stat-reorder-units').textContent = `${summary.total_reorder_units} total units`;
+            document.getElementById('stat-revenue').textContent = `$${summary.revenue_protected.toLocaleString()}`;
+            document.getElementById('stat-capital').textContent = `$${summary.capital_optimized.toLocaleString()}`;
+            document.getElementById('stat-time').textContent = `${summary.time_saved_hours} hrs`;
+
+            // Urgent Alert Banner
+            const banner = document.getElementById('urgentAlertBanner');
+            const alertText = document.getElementById('urgentAlertText');
+            
+            const criticalItems = appState.inventoryData.items.filter(i => i.risk_level === 'CRITICAL');
+            if (criticalItems.length > 0) {
+                banner.classList.remove('hidden');
+                const names = criticalItems.map(i => `${i.product_name} (${i.recommended_reorder_qty} units needed)`).join(', ');
+                alertText.textContent = `Critical stock-out risk detected on: ${names}.`;
+            } else if (summary.watch_count > 0) {
+                banner.classList.remove('hidden');
+                alertText.textContent = `${summary.watch_count} products have tight inventory buffers requiring watch.`;
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            renderOverviewDemandChart();
+        }
+
+        function renderOverviewDemandChart() {
+            const ctx = document.getElementById('overviewDemandChart')?.getContext('2d');
+            if (!ctx || !appState.inventoryData) return;
+
+            if (appState.charts.overview) appState.charts.overview.destroy();
+
+            const items = appState.inventoryData.items;
+            const labels = items.map(i => i.product_name);
+            const demandData = items.map(i => i.predicted_next_week_demand);
+            const stockData = items.map(i => i.current_stock);
+
+            appState.charts.overview = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Next-Week Forecasted Demand',
+                            data: demandData,
+                            backgroundColor: '#6366f1',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Current Available Stock',
+                            data: stockData,
+                            backgroundColor: '#334155',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+        }
+
+        // ================= HISTORICAL SALES =================
+        function renderSalesSummaryTable() {
+            const tbody = document.getElementById('salesSummaryTableBody');
+            tbody.innerHTML = '';
+
+            appState.salesSummary.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-900/60 transition";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-white font-semibold">${item.product_name}</td>
+                    <td class="py-3 px-4 font-mono">${item.total_sales_units.toLocaleString()}</td>
+                    <td class="py-3 px-4 font-mono">${item.average_daily_sales}</td>
+                    <td class="py-3 px-4 font-mono">${item.weekly_average_sales}</td>
+                    <td class="py-3 px-4 font-mono text-emerald-400 font-bold">${item.peak_daily_sales} units</td>
+                    <td class="py-3 px-4 font-mono text-slate-400">${item.peak_date}</td>
+                    <td class="py-3 px-4 font-semibold">${item.trend}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderHistoricalSalesChart() {
+            const ctx = document.getElementById('historicalSalesChart')?.getContext('2d');
+            if (!ctx || appState.salesData.length === 0) return;
+
+            if (appState.charts.historical) appState.charts.historical.destroy();
+
+            const selectedProduct = document.getElementById('salesProductFilter').value;
+            let filtered = appState.salesData;
+            if (selectedProduct !== 'ALL') {
+                filtered = appState.salesData.filter(d => d.product_name === selectedProduct);
+            }
+
+            // Aggregate by date
+            const dateMap = {};
+            filtered.forEach(d => {
+                dateMap[d.date] = (dateMap[d.date] || 0) + d.quantity;
+            });
+
+            const labels = Object.keys(dateMap);
+            const values = Object.values(dateMap);
+
+            appState.charts.historical = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: selectedProduct === 'ALL' ? 'Total Daily Sales' : `${selectedProduct} Daily Sales`,
+                        data: values,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+        }
+
+        // ================= AI FORECAST =================
+        function populateForecastProductSelect() {
+            const select = document.getElementById('forecastProductSelect');
+            select.innerHTML = '';
+            if (!appState.forecastData || !appState.forecastData.by_product) return;
+
+            Object.keys(appState.forecastData.by_product).forEach(product => {
+                const opt = document.createElement('option');
+                opt.value = product;
+                opt.textContent = product;
+                select.appendChild(opt);
+            });
+        }
+
+        function renderForecastChart() {
+            const ctx = document.getElementById('forecastChart')?.getContext('2d');
+            if (!ctx || !appState.forecastData || !appState.forecastData.by_product) return;
+
+            if (appState.charts.forecast) appState.charts.forecast.destroy();
+
+            const product = document.getElementById('forecastProductSelect').value || Object.keys(appState.forecastData.by_product)[0];
+            const forecasts = appState.forecastData.by_product[product] || [];
+
+            // Get historical 30 days for this product
+            const prodHistory = appState.salesData.filter(d => d.product_name === product).slice(-30);
+            
+            const historyLabels = prodHistory.map(d => d.date);
+            const historyValues = prodHistory.map(d => d.quantity);
+
+            const forecastLabels = forecasts.map(f => f.date);
+            const forecastValues = forecasts.map(f => f.predicted_quantity);
+            const lowerBounds = forecasts.map(f => f.lower_bound);
+            const upperBounds = forecasts.map(f => f.upper_bound);
+
+            const combinedLabels = [...historyLabels, ...forecastLabels];
+            const historyLine = [...historyValues, ...Array(forecasts.length).fill(null)];
+            const forecastLine = [...Array(prodHistory.length - 1).fill(null), historyValues[historyValues.length - 1], ...forecastValues];
+            const upperLine = [...Array(prodHistory.length - 1).fill(null), historyValues[historyValues.length - 1], ...upperBounds];
+            const lowerLine = [...Array(prodHistory.length - 1).fill(null), historyValues[historyValues.length - 1], ...lowerBounds];
+
+            appState.charts.forecast = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: combinedLabels,
+                    datasets: [
+                        {
+                            label: 'Historical Actual Sales',
+                            data: historyLine,
+                            borderColor: '#94a3b8',
+                            borderWidth: 2,
+                            tension: 0.2,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'PyTorch LSTM 7-Day Predicted Demand',
+                            data: forecastLine,
+                            borderColor: '#6366f1',
+                            borderWidth: 3,
+                            tension: 0.2,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#6366f1'
+                        },
+                        {
+                            label: 'Upper Confidence Bound',
+                            data: upperLine,
+                            borderColor: 'rgba(99, 102, 241, 0.3)',
+                            borderDash: [4, 4],
+                            borderWidth: 1,
+                            fill: false,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Lower Confidence Bound',
+                            data: lowerLine,
+                            borderColor: 'rgba(99, 102, 241, 0.3)',
+                            borderDash: [4, 4],
+                            borderWidth: 1,
+                            fill: '-1',
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+        }
+
+        // ================= INVENTORY & RISK MONITOR =================
+        function renderInventoryTable() {
+            const tbody = document.getElementById('inventoryTableBody');
+            tbody.innerHTML = '';
+            if (!appState.inventoryData) return;
+
+            appState.inventoryData.items.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-900/60 transition";
+                
+                let badgeClass = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+                if (item.risk_level === 'CRITICAL') badgeClass = "bg-rose-500/10 text-rose-400 border-rose-500/20 animate-pulse";
+                if (item.risk_level === 'WATCH') badgeClass = "bg-amber-500/10 text-amber-400 border-amber-500/20";
+
+                tr.innerHTML = `
+                    <td class="py-3 px-3">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${badgeClass}">
+                            ${item.risk_level}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3 text-white font-bold">${item.product_name}</td>
+                    <td class="py-3 px-3 text-slate-400">${item.category}</td>
+                    <td class="py-3 px-3">
+                        <input type="number" id="stock-input-${item.id}" value="${item.current_stock}" min="0" 
+                            class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 font-mono text-xs text-white focus:outline-none focus:border-indigo-500">
+                    </td>
+                    <td class="py-3 px-3">
+                        <input type="number" id="safety-input-${item.id}" value="${item.safety_stock}" min="0" 
+                            class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 font-mono text-xs text-white focus:outline-none focus:border-indigo-500">
+                    </td>
+                    <td class="py-3 px-3 font-mono text-indigo-300 font-bold">${item.predicted_next_week_demand} units</td>
+                    <td class="py-3 px-3 font-mono text-slate-300">${item.days_of_supply} days</td>
+                    <td class="py-3 px-3 font-mono ${item.recommended_reorder_qty > 0 ? 'text-amber-400 font-bold' : 'text-slate-500'}">
+                        ${item.recommended_reorder_qty} units
+                    </td>
+                    <td class="py-3 px-3 text-right">
+                        <button onclick="updateInventoryItem(${item.id})" class="px-3 py-1 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-[11px] font-bold transition">
+                            Save
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function updateInventoryItem(itemId) {
+            const currentStock = parseInt(document.getElementById(`stock-input-${itemId}`).value);
+            const safetyStock = parseInt(document.getElementById(`safety-input-${itemId}`).value);
+
+            if (isNaN(currentStock) || isNaN(safetyStock) || currentStock < 0 || safetyStock < 0) {
+                showToast("Please enter valid non-negative numbers", true);
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/inventory/${itemId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ current_stock: currentStock, safety_stock: safetyStock })
+                });
+
+                if (res.ok) {
+                    appState.inventoryData = await res.json();
+                    renderDashboard();
+                    renderInventoryTable();
+                    renderReorderView();
+                    showToast("Inventory stock levels updated & reorder recalculated!");
+                } else {
+                    showToast("Failed to update inventory item", true);
+                }
+            } catch (err) {
+                showToast("Connection error while updating inventory", true);
+            }
+        }
+
+        // ================= REORDER COPILOT =================
+        function renderReorderView() {
+            const cardContainer = document.getElementById('reorderExplainabilityList');
+            const tbody = document.getElementById('reorderTableBody');
+            cardContainer.innerHTML = '';
+            tbody.innerHTML = '';
+
+            if (!appState.inventoryData) return;
+
+            const items = appState.inventoryData.items;
+            const reorderItems = items.filter(i => i.recommended_reorder_qty > 0);
+
+            if (reorderItems.length === 0) {
+                cardContainer.innerHTML = `
+                    <div class="col-span-2 glass-card p-6 rounded-2xl text-center space-y-2 text-slate-400">
+                        <i data-lucide="check-circle" class="w-8 h-8 text-emerald-400 mx-auto"></i>
+                        <p class="text-sm font-bold text-white">All Stock Levels Healthy!</p>
+                        <p class="text-xs">Current stock covers predicted 7-day demand and safety buffer for all items.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            reorderItems.forEach(item => {
+                // Render Recommendation Card
+                const card = document.createElement('div');
+                card.className = "glass-card p-4.5 rounded-2xl space-y-3 border-l-4 " + 
+                    (item.risk_level === 'CRITICAL' ? 'border-l-rose-500' : 'border-l-amber-500');
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-white">${item.product_name}</span>
+                        <span class="text-[11px] font-mono px-2 py-0.5 rounded ${item.risk_level === 'CRITICAL' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'}">
+                            ${item.risk_badge}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">${item.explanation}</p>
+                    <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
+                        <span class="text-slate-400">Recommended Purchase:</span>
+                        <span class="text-emerald-400 font-bold text-sm">${item.recommended_reorder_qty} units ($${item.reorder_cost})</span>
+                    </div>
+                `;
+                cardContainer.appendChild(card);
+
+                // Render Purchase Order Row
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-900/60 transition";
+                tr.innerHTML = `
+                    <td class="py-3 px-3 font-bold ${item.risk_level === 'CRITICAL' ? 'text-rose-400' : 'text-amber-400'}">${item.risk_level}</td>
+                    <td class="py-3 px-3 text-white font-semibold">${item.product_name}</td>
+                    <td class="py-3 px-3 font-mono">${item.current_stock}</td>
+                    <td class="py-3 px-3 font-mono text-indigo-300">${item.predicted_next_week_demand}</td>
+                    <td class="py-3 px-3 font-mono">${item.safety_stock}</td>
+                    <td class="py-3 px-3 font-mono font-bold text-emerald-400">${item.recommended_reorder_qty} units</td>
+                    <td class="py-3 px-3 font-mono">$${item.unit_cost}</td>
+                    <td class="py-3 px-3 font-mono font-bold text-white">$${item.reorder_cost}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        // ================= CSV UPLOAD & TEMPLATE =================
+        function openUploadModal() {
+            document.getElementById('uploadModal').classList.remove('hidden');
+            document.getElementById('uploadModal').classList.add('flex');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('uploadModal').classList.add('hidden');
+            document.getElementById('uploadModal').classList.remove('flex');
+            document.getElementById('validationResultArea').classList.add('hidden');
+        }
+
+        function updateFileNameDisplay(input) {
+            if (input.files && input.files[0]) {
+                document.getElementById('fileNameDisplay').textContent = `Selected: ${input.files[0].name}`;
+            }
+        }
+
+        async function handleCsvUpload(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('csvFileInput');
+            if (!fileInput.files || !fileInput.files[0]) {
+                showToast("Please select a CSV file first", true);
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            const submitBtn = document.getElementById('submitUploadBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Validating & Training...';
+
+            try {
+                const res = await fetch(`${API_BASE}/upload-csv`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const json = await res.json();
+
+                const resultArea = document.getElementById('validationResultArea');
+                const statusHeader = document.getElementById('validationStatusHeader');
+                const logs = document.getElementById('validationLogs');
+                resultArea.classList.remove('hidden');
+                logs.innerHTML = '';
+
+                if (json.valid) {
+                    statusHeader.className = "font-bold text-emerald-400";
+                    statusHeader.textContent = `✓ ${json.message}`;
+                    
+                    if (json.warnings && json.warnings.length > 0) {
+                        json.warnings.forEach(w => {
+                            const li = document.createElement('li');
+                            li.className = "text-amber-400";
+                            li.textContent = `⚠️ Warning: ${w}`;
+                            logs.appendChild(li);
+                        });
+                    }
+                    showToast("CSV imported & PyTorch LSTM model retrained!");
+                    setTimeout(() => {
+                        closeUploadModal();
+                        loadAllData();
+                    }, 1800);
+                } else {
+                    statusHeader.className = "font-bold text-rose-400";
+                    statusHeader.textContent = `❌ Validation Failed: ${json.message}`;
+                    (json.errors || []).forEach(err => {
+                        const li = document.createElement('li');
+                        li.className = "text-rose-400";
+                        li.textContent = `• ${err}`;
+                        logs.appendChild(li);
+                    });
+                }
+            } catch (err) {
+                showToast("Failed to upload CSV file", true);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Upload & Retrain Model';
+            }
+        }
+
+        async function seedSampleData() {
+            const btnText = document.getElementById('seedBtnText');
+            btnText.textContent = 'Seeding Data...';
+            try {
+                const res = await fetch(`${API_BASE}/seed-sample-data`, { method: 'POST' });
+                const json = await res.json();
+                if (json.status === 'success') {
+                    showToast(`Seeded ${json.records_seeded} sample records across retail products!`);
+                    await loadAllData();
+                }
+            } catch (err) {
+                showToast("Failed to seed sample data", true);
+            } finally {
+                btnText.textContent = 'Reload Demo Data';
+            }
+        }
+
+        function downloadSampleCSV() {
+            window.location.href = `${API_BASE}/download-sample-csv`;
+        }
+
+        function downloadPurchaseOrderCSV() {
+            window.location.href = `${API_BASE}/export-purchase-order`;
+        }
+
+        // ================= TOAST NOTIFICATION =================
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toastNotification');
+            const messageEl = document.getElementById('toastMessage');
+            messageEl.textContent = msg;
+            
+            if (isError) {
+                toast.className = "animate-fade-in p-4 rounded-xl glass-card border-rose-500/50 text-rose-300 flex items-center justify-between";
+            } else {
+                toast.className = "animate-fade-in p-4 rounded-xl glass-card border-emerald-500/50 text-emerald-300 flex items-center justify-between";
+            }
+            
+            toast.classList.remove('hidden');
+            setTimeout(hideToast, 4000);
+        }
+
+        function hideToast() {
+            document.getElementById('toastNotification').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
